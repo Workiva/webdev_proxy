@@ -128,10 +128,10 @@ These responses get no `Vary`:
 
 #### Limits
 
-- Only `localhost` and loopback IP origins work with `--cors`. The build
-  daemon of `webdev serve` (build_runner 2.15.3 and later) answers 403 if the
-  host of the `Origin` header is not `localhost` or a loopback IP address. If
-  a team needs custom dev hostnames, the path is an allow-list in
+- Only `localhost`, `127.0.0.1`, and `[::1]` origins work with `--cors`. The
+  build daemon of `webdev serve` (build_runner 2.15.3 and later) answers 403 if
+  the host of the `Origin` header is not `localhost` or a loopback IP address.
+  If a team needs custom dev hostnames, the path is an allow-list in
   build_runner. Removing the `Origin` header in the proxy would turn off that
   check, so that change needs a security review.
 - webdev_proxy reads a bare word after `--`, such as `mfe` in `--config mfe`,

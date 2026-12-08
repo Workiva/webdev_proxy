@@ -34,8 +34,8 @@ final loopbackOriginPattern =
 /// it.
 ///
 /// A request from another origin, or a request with no `Origin` header, goes
-/// to the inner handler unchanged. Its response gets no CORS headers, and an
-/// error that the inner handler throws for it goes through.
+/// to the inner handler unchanged. This middleware adds no CORS headers to its
+/// response, and an error that the inner handler throws for it goes through.
 ///
 /// Every response that this middleware returns gets `Vary: Origin`, because
 /// its CORS headers depend on the `Origin` of the request.
