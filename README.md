@@ -118,6 +118,12 @@ Loopback origins are allowed: `localhost` and its subdomains, `127.0.0.1`, and
 Requests from other origins get no CORS headers. Every response gets
 `Vary: Origin`.
 
+The build daemon of `webdev serve` also checks the `Origin` header. From
+build_runner 2.15.3, it answers 403 if the host of the origin is not
+`localhost` or a loopback IP address. Thus a page on a subdomain of
+`localhost`, or on an origin that you add with `--cors-origin`, gets 403
+responses.
+
 [pub-global]: https://dart.dev/tools/pub/cmd/pub-global
 [pub-global-activate]: https://dart.dev/tools/pub/cmd/pub-global#activating-a-package
 [webdev-install]: https://github.com/dart-lang/webdev#requirements
