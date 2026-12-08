@@ -16,11 +16,10 @@ import 'package:shelf/shelf.dart' as shelf;
 
 import 'package:webdev_proxy/src/logging.dart';
 
-/// Matches the loopback origins that [corsMiddleware] allows: `localhost` and
-/// its subdomains, `127.0.0.1`, and `[::1]`, with `http` or `https` and any
-/// port.
-final loopbackOriginPattern = RegExp(
-    r'^https?://(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$');
+/// Matches the loopback origins that [corsMiddleware] allows: `localhost`,
+/// `127.0.0.1`, and `[::1]`, with `http` or `https` and any port.
+final loopbackOriginPattern =
+    RegExp(r'^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$');
 
 /// Returns middleware that lets pages on loopback origins make CORS requests
 /// to the inner handler.

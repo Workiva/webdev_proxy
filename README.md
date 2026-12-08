@@ -111,14 +111,13 @@ request from an allowed origin:
 - It answers a preflight request with 204 itself. The preflight does not go to
   `webdev serve`.
 
-Loopback origins are allowed: `localhost` and its subdomains, `127.0.0.1`, and
-`[::1]`, with `http` or `https` and any port. Requests from other origins get
-no CORS headers. Every response gets `Vary: Origin`.
+The allowed origins are `localhost`, `127.0.0.1`, and `[::1]`, with `http` or
+`https` and any port. Requests from other origins get no CORS headers. Every
+response gets `Vary: Origin`.
 
 The build daemon of `webdev serve` also checks the `Origin` header. From
 build_runner 2.15.3, it answers 403 if the host of the origin is not
-`localhost` or a loopback IP address. Thus a page on a subdomain of
-`localhost` gets 403 responses.
+`localhost` or a loopback IP address.
 
 [pub-global]: https://dart.dev/tools/pub/cmd/pub-global
 [pub-global-activate]: https://dart.dev/tools/pub/cmd/pub-global#activating-a-package
