@@ -18,6 +18,7 @@ library;
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http_multi_server/http_multi_server.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:test/test.dart';
@@ -258,17 +259,18 @@ void main() {
       await upstream.close(force: true);
     });
 
-    Future<WebdevProxyServer> startCorsProxy({bool rewrite404s = false}) =>
+    Future<WebdevProxyServer> startCorsProxy(
+            {int? portToProxy, bool rewrite404s = false}) =>
         WebdevProxyServer.start(
             dir: 'web',
             hostname: 'localhost',
-            portToProxy: upstream.port,
+            portToProxy: portToProxy ?? upstream.port,
             rewrite404s: rewrite404s,
             cors: true);
 
-    Future<http.Response> get(String path, {String origin = _pageOrigin}) =>
+    Future<http.Response> get(String path, {String? origin = _pageOrigin}) =>
         http.get(Uri.parse('http://localhost:${proxy.port}$path'),
-            headers: {'origin': origin});
+            headers: {if (origin != null) 'origin': origin});
 
     test('adds no CORS headers by default', () async {
       proxy = await WebdevProxyServer.start(
@@ -331,6 +333,34 @@ void main() {
       expect(response.statusCode, 200);
       expect(response.headers, isNot(contains('access-control-allow-origin')));
       expect(response.headers, containsPair('vary', 'Origin'));
+    });
+
+    test(
+        'answers 500 if webdev is down, with CORS headers only for an '
+        'allowed origin', () async {
+      final stoppedServer = await HttpMultiServer.loopback(0);
+      final closedPort = stoppedServer.port;
+      await stoppedServer.close();
+      proxy = await startCorsProxy(portToProxy: closedPort);
+
+      final allowed = await get('/main.dart.js');
+      expect(allowed.statusCode, 500);
+      expect(allowed.headers,
+          containsPair('access-control-allow-origin', _pageOrigin));
+      expect(allowed.headers,
+          containsPair('access-control-allow-credentials', 'true'));
+      expect(allowed.headers, containsPair('vary', 'Origin'));
+
+      final other =
+          await get('/main.dart.js', origin: 'http://wdesk.localhost:8080');
+      expect(other.statusCode, 500);
+      expect(other.headers, isNot(contains('access-control-allow-origin')));
+      expect(other.headers, isNot(contains('vary')));
+
+      final noOrigin = await get('/main.dart.js', origin: null);
+      expect(noOrigin.statusCode, 500);
+      expect(noOrigin.headers, isNot(contains('access-control-allow-origin')));
+      expect(noOrigin.headers, isNot(contains('vary')));
     });
   });
 }
