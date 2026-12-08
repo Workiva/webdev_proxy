@@ -31,9 +31,11 @@ Learn more about activating and using packages [here][pub-global].
 Run `webdev serve` (a local web development server) behind a proxy that supports HTML5 routing by rewriting not-found requests to index.html.
 
 Usage: webdev_proxy serve [-- [webdev serve arguments]]
--h, --help                 Print this usage information.
-    --[no-]rewrite-404s    Rewrite every request that returns a 404 to /index.html
-                           (defaults to on)
+-h, --help                    Print this usage information.
+    --[no-]rewrite-404s       Rewrite every request that returns a 404 to /index.html
+                              (defaults to on)
+    --[no-]cors               Add CORS headers to the responses for loopback origins and each --cors-origin, so that a page on another origin can load this app
+    --cors-origin=<origin>    Also allow this origin for --cors, for example https://dev.example.com:8443 (repeatable)
 
 Run "webdev_proxy help" to see global options.
 
@@ -91,6 +93,30 @@ To pass arguments to `webdev serve`, e.g. to enable auto-refresh:
 ```bash
 $ webdev_proxy serve -- --auto=refresh
 ```
+
+#### Cross-origin requests (CORS)
+
+Use `--cors` when a page on another origin loads the app, for example a
+microfrontend that a host page on `http://localhost:8080` loads:
+
+```bash
+$ webdev_proxy serve --cors --no-rewrite-404s -- web:9100
+```
+
+CORS is off by default. With `--cors`, the proxy does these things for a
+request from an allowed origin:
+
+- It adds `Access-Control-Allow-Origin` (the origin of the request) and
+  `Access-Control-Allow-Credentials: true` to every response, including error
+  responses.
+- It answers a preflight request with 204 itself. The preflight does not go to
+  `webdev serve`.
+
+Loopback origins are allowed: `localhost` and its subdomains, `127.0.0.1`, and
+`[::1]`, with `http` or `https` and any port. To allow another origin, add
+`--cors-origin`, for example `--cors-origin=https://dev.example.com:8443`.
+Requests from other origins get no CORS headers. Every response gets
+`Vary: Origin`.
 
 [pub-global]: https://dart.dev/tools/pub/cmd/pub-global
 [pub-global-activate]: https://dart.dev/tools/pub/cmd/pub-global#activating-a-package

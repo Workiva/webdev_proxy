@@ -3,6 +3,8 @@
 - Parse the `webdev` version from the last line of `webdev --version` output, so
   that the first `serve` after a Dart SDK change does not fail with a
   `FormatException`.
+- Add the opt-in `--cors` and `--cors-origin` options to `serve`, so that a
+  page on another origin can load the app.
 
 ## 0.1.15
 
