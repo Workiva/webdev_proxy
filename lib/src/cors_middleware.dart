@@ -34,10 +34,11 @@ final loopbackOriginPattern =
 /// it.
 ///
 /// A request from another origin, or a request with no `Origin` header, goes
-/// to the inner handler unchanged, and its response gets no CORS headers.
+/// to the inner handler unchanged. Its response gets no CORS headers, and an
+/// error that the inner handler throws for it goes through.
 ///
-/// Every response gets `Vary: Origin`, because its CORS headers depend on the
-/// `Origin` of the request.
+/// Every response that this middleware returns gets `Vary: Origin`, because
+/// its CORS headers depend on the `Origin` of the request.
 shelf.Middleware corsMiddleware() {
   return (innerHandler) => (request) async {
         final origin = request.headers['origin'];
