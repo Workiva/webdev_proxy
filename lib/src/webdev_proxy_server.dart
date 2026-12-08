@@ -52,8 +52,7 @@ class WebdevProxyServer {
   /// false.
   ///
   /// If [cors] is true, the proxy adds CORS headers to the responses for
-  /// requests from loopback origins and from [corsOrigins], as
-  /// [corsMiddleware] describes.
+  /// requests from loopback origins, as [corsMiddleware] describes.
   static Future<WebdevProxyServer> start({
     required String dir,
     required String hostname,
@@ -61,7 +60,6 @@ class WebdevProxyServer {
     int portToServe = 0,
     bool rewrite404s = true,
     bool cors = false,
-    Iterable<String> corsOrigins = const [],
   }) async {
     final serverHostname = hostname == 'any' ? 'localhost' : hostname;
     final serverUri = Uri.parse('http://$serverHostname:$portToProxy');
@@ -78,7 +76,7 @@ class WebdevProxyServer {
     }
     var handler = cascade.handler;
     if (cors) {
-      handler = corsMiddleware(allowedOrigins: corsOrigins)(handler);
+      handler = corsMiddleware()(handler);
     }
 
     final server = await HttpMultiServer.bind(hostname, portToServe);
@@ -88,8 +86,7 @@ class WebdevProxyServer {
         .wrap('Serving `$dir` proxy on http://$proxyHostname:$portToServe\n'));
     log.fine('... forwards to http://$serverHostname:$portToProxy');
     if (cors) {
-      log.info('... allows CORS requests from loopback origins'
-          '${corsOrigins.isEmpty ? '' : ' and ${corsOrigins.join(', ')}'}\n');
+      log.info('... allows CORS requests from loopback origins\n');
     }
     return WebdevProxyServer._(server);
   }

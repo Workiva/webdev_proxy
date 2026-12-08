@@ -17,7 +17,6 @@ library;
 
 import 'dart:io';
 
-import 'package:args/command_runner.dart';
 import 'package:http/http.dart' as http;
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
@@ -224,104 +223,16 @@ void main() {
       _expectNoCorsHeaders(response);
       expect(response.headers['vary'], 'Origin');
     });
-
-    group('with allowedOrigins', () {
-      const extraOrigin = 'https://dev.example.com:8443';
-
-      test('allows each exact origin', () async {
-        final response = await _send(_ok, _request(origin: extraOrigin),
-            allowedOrigins: [extraOrigin]);
-        _expectCorsHeaders(response, extraOrigin);
-      });
-
-      test('does not allow the same host on another port', () async {
-        final response = await _send(
-            _ok, _request(origin: 'https://dev.example.com:8444'),
-            allowedOrigins: [extraOrigin]);
-        _expectNoCorsHeaders(response);
-      });
-
-      test('still allows loopback origins', () async {
-        final response =
-            await _send(_ok, _request(), allowedOrigins: [extraOrigin]);
-        _expectCorsHeaders(response, _pageOrigin);
-      });
-    });
-  });
-
-  group('parseCorsOrigin', () {
-    test('returns an origin', () {
-      expect(parseCorsOrigin('https://dev.example.com:8443'),
-          'https://dev.example.com:8443');
-    });
-
-    test('makes the scheme and host lowercase and removes a default port', () {
-      expect(parseCorsOrigin('HTTPS://Dev.Example.com:443'),
-          'https://dev.example.com');
-    });
-
-    test('keeps the brackets of an IPv6 host', () {
-      expect(parseCorsOrigin('http://[fd00::1]:8080'), 'http://[fd00::1]:8080');
-    });
-
-    for (final value in [
-      '',
-      '*',
-      'null',
-      'dev.example.com',
-      'dev.example.com:8443',
-      'ftp://dev.example.com',
-      'https://',
-      'https://dev.example.com/',
-      'https://dev.example.com/app',
-      'https://dev.example.com?a=1',
-      'https://dev.example.com#a',
-      'https://user@dev.example.com',
-    ]) {
-      test('throws a FormatException for "$value"', () {
-        expect(() => parseCorsOrigin(value), throwsFormatException);
-      });
-    }
   });
 
   group('serve command', () {
     test('turns CORS off by default', () {
       final results = ServeCommand().argParser.parse([]);
       expect(results[ServeCommand.corsFlag], isFalse);
-      expect(results[ServeCommand.corsOriginOption], isEmpty);
     });
 
-    test('lists the CORS options in its usage', () {
-      expect(ServeCommand().argParser.usage,
-          allOf(contains('--[no-]cors'), contains('--cors-origin=<origin>')));
-    });
-
-    test('accepts more than one --cors-origin', () {
-      final results = ServeCommand().argParser.parse([
-        '--cors',
-        '--cors-origin',
-        'https://a.example.com',
-        '--cors-origin=https://b.example.com',
-      ]);
-      expect(results[ServeCommand.corsOriginOption],
-          ['https://a.example.com', 'https://b.example.com']);
-    });
-
-    test('rejects --cors-origin without --cors', () {
-      expect(
-          _runServe(['--cors-origin', 'https://dev.example.com']),
-          throwsA(isA<UsageException>().having(
-              (e) => e.message, 'message', contains('requires --cors'))));
-    });
-
-    test('rejects a --cors-origin that is not an origin', () {
-      expect(
-          _runServe(['--cors', '--cors-origin', 'https://dev.example.com/app']),
-          throwsA(isA<UsageException>().having(
-              (e) => e.message,
-              'message',
-              contains(
-                  'Invalid --cors-origin "https://dev.example.com/app"'))));
+    test('lists --cors in its usage', () {
+      expect(ServeCommand().argParser.usage, contains('--[no-]cors'));
     });
   });
 
@@ -343,16 +254,13 @@ void main() {
       await upstream.close(force: true);
     });
 
-    Future<WebdevProxyServer> startCorsProxy(
-            {Iterable<String> corsOrigins = const [],
-            bool rewrite404s = false}) =>
+    Future<WebdevProxyServer> startCorsProxy({bool rewrite404s = false}) =>
         WebdevProxyServer.start(
             dir: 'web',
             hostname: 'localhost',
             portToProxy: upstream.port,
             rewrite404s: rewrite404s,
-            cors: true,
-            corsOrigins: corsOrigins);
+            cors: true);
 
     Future<http.Response> get(String path, {String origin = _pageOrigin}) =>
         http.get(Uri.parse('http://localhost:${proxy.port}$path'),
@@ -412,20 +320,13 @@ void main() {
               'access-control-allow-methods', 'GET, HEAD, POST, OPTIONS'));
     });
 
-    test('allows corsOrigins and no other origin', () async {
-      proxy = await startCorsProxy(corsOrigins: ['https://dev.example.com']);
-
-      final allowed =
-          await get('/main.dart.js', origin: 'https://dev.example.com');
-      expect(
-          allowed.headers,
-          containsPair(
-              'access-control-allow-origin', 'https://dev.example.com'));
-
-      final other =
+    test('adds no CORS headers for another origin', () async {
+      proxy = await startCorsProxy();
+      final response =
           await get('/main.dart.js', origin: 'https://other.example.com');
-      expect(other.statusCode, 200);
-      expect(other.headers, isNot(contains('access-control-allow-origin')));
+      expect(response.statusCode, 200);
+      expect(response.headers, isNot(contains('access-control-allow-origin')));
+      expect(response.headers, containsPair('vary', 'Origin'));
     });
   });
 }
@@ -438,16 +339,11 @@ shelf.Request _request({
     shelf.Request(method, Uri.parse('http://localhost:9100/main.dart.js'),
         headers: {if (origin != null) 'origin': origin, ...headers});
 
-Future<shelf.Response> _send(shelf.Handler innerHandler, shelf.Request request,
-        {Iterable<String> allowedOrigins = const []}) async =>
-    corsMiddleware(allowedOrigins: allowedOrigins)(innerHandler)(request);
+Future<shelf.Response> _send(
+        shelf.Handler innerHandler, shelf.Request request) async =>
+    corsMiddleware()(innerHandler)(request);
 
 shelf.Response _ok(shelf.Request request) => shelf.Response.ok('body');
-
-Future<int?> _runServe(List<String> args) =>
-    (CommandRunner<int>('webdev_proxy', 'Test runner.')
-          ..addCommand(ServeCommand()))
-        .run(['serve', ...args]);
 
 void _expectCorsHeaders(shelf.Response response, String origin) {
   expect(response.headers, containsPair('access-control-allow-origin', origin));

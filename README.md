@@ -31,11 +31,10 @@ Learn more about activating and using packages [here][pub-global].
 Run `webdev serve` (a local web development server) behind a proxy that supports HTML5 routing by rewriting not-found requests to index.html.
 
 Usage: webdev_proxy serve [-- [webdev serve arguments]]
--h, --help                    Print this usage information.
-    --[no-]rewrite-404s       Rewrite every request that returns a 404 to /index.html
-                              (defaults to on)
-    --[no-]cors               Add CORS headers to the responses for loopback origins and each --cors-origin, so that a page on another origin can load this app
-    --cors-origin=<origin>    Also allow this origin for --cors, for example https://dev.example.com:8443 (repeatable)
+-h, --help                 Print this usage information.
+    --[no-]rewrite-404s    Rewrite every request that returns a 404 to /index.html
+                           (defaults to on)
+    --[no-]cors            Add CORS headers to the responses for loopback origins, so that a page on another loopback origin can load this app
 
 Run "webdev_proxy help" to see global options.
 
@@ -113,16 +112,13 @@ request from an allowed origin:
   `webdev serve`.
 
 Loopback origins are allowed: `localhost` and its subdomains, `127.0.0.1`, and
-`[::1]`, with `http` or `https` and any port. To allow another origin, add
-`--cors-origin`, for example `--cors-origin=https://dev.example.com:8443`.
-Requests from other origins get no CORS headers. Every response gets
-`Vary: Origin`.
+`[::1]`, with `http` or `https` and any port. Requests from other origins get
+no CORS headers. Every response gets `Vary: Origin`.
 
 The build daemon of `webdev serve` also checks the `Origin` header. From
 build_runner 2.15.3, it answers 403 if the host of the origin is not
 `localhost` or a loopback IP address. Thus a page on a subdomain of
-`localhost`, or on an origin that you add with `--cors-origin`, gets 403
-responses.
+`localhost` gets 403 responses.
 
 [pub-global]: https://dart.dev/tools/pub/cmd/pub-global
 [pub-global-activate]: https://dart.dev/tools/pub/cmd/pub-global#activating-a-package

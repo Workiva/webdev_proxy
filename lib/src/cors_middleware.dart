@@ -16,18 +16,16 @@ import 'package:shelf/shelf.dart' as shelf;
 
 import 'package:webdev_proxy/src/logging.dart';
 
-/// Matches the loopback origins that [corsMiddleware] always allows:
-/// `localhost` and its subdomains, `127.0.0.1`, and `[::1]`, with `http` or
-/// `https` and any port.
+/// Matches the loopback origins that [corsMiddleware] allows: `localhost` and
+/// its subdomains, `127.0.0.1`, and `[::1]`, with `http` or `https` and any
+/// port.
 final loopbackOriginPattern = RegExp(
     r'^https?://(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$');
 
-/// Returns middleware that lets pages on allowed origins make CORS requests
+/// Returns middleware that lets pages on loopback origins make CORS requests
 /// to the inner handler.
 ///
-/// Loopback origins (see [loopbackOriginPattern]) are always allowed.
-/// [allowedOrigins] adds exact origins, in the form that [parseCorsOrigin]
-/// returns.
+/// [loopbackOriginPattern] matches the allowed origins.
 ///
 /// For a request from an allowed origin, every response gets
 /// `Access-Control-Allow-Origin` with that origin and
@@ -41,14 +39,10 @@ final loopbackOriginPattern = RegExp(
 ///
 /// Every response gets `Vary: Origin`, because its CORS headers depend on the
 /// `Origin` of the request.
-shelf.Middleware corsMiddleware({Iterable<String> allowedOrigins = const []}) {
-  final exactOrigins = allowedOrigins.toSet();
-  bool isAllowed(String origin) =>
-      loopbackOriginPattern.hasMatch(origin) || exactOrigins.contains(origin);
-
+shelf.Middleware corsMiddleware() {
   return (innerHandler) => (request) async {
         final origin = request.headers['origin'];
-        if (origin == null || !isAllowed(origin)) {
+        if (origin == null || !loopbackOriginPattern.hasMatch(origin)) {
           return _addVaryOrigin(await innerHandler(request));
         }
 
@@ -72,31 +66,6 @@ shelf.Middleware corsMiddleware({Iterable<String> allowedOrigins = const []}) {
         }
         return _addVaryOrigin(response).change(headers: _corsHeaders(origin));
       };
-}
-
-/// Returns [value] as an origin that [corsMiddleware] can match, for example
-/// `https://dev.example.com:8443`.
-///
-/// The scheme and the host become lowercase, and a default port goes away,
-/// the same as in the `Origin` header that a browser sends.
-///
-/// Throws a [FormatException] if [value] isn't an `http` or `https` URL with
-/// a host and nothing after the port.
-String parseCorsOrigin(String value) {
-  final uri = Uri.tryParse(value);
-  if (uri == null ||
-      !(uri.isScheme('http') || uri.isScheme('https')) ||
-      uri.host.isEmpty ||
-      uri.userInfo.isNotEmpty ||
-      uri.path.isNotEmpty ||
-      uri.hasQuery ||
-      uri.hasFragment) {
-    throw FormatException(
-        'Expected an http or https origin with no path, for example '
-        'https://dev.example.com:8443',
-        value);
-  }
-  return uri.origin;
 }
 
 Map<String, String> _corsHeaders(String origin) => {

@@ -21,7 +21,6 @@ import 'package:io/io.dart';
 
 import 'package:webdev_proxy/src/command_runner.dart';
 import 'package:webdev_proxy/src/command_utils.dart';
-import 'package:webdev_proxy/src/cors_middleware.dart';
 import 'package:webdev_proxy/src/logging.dart';
 import 'package:webdev_proxy/src/port_utils.dart';
 import 'package:webdev_proxy/src/webdev_arg_utils.dart';
@@ -34,7 +33,6 @@ import 'package:webdev_proxy/src/webdev_server.dart';
 /// Runs `webdev serve` behind a simple HTTP proxy.
 class ServeCommand extends Command<int> {
   static const corsFlag = 'cors';
-  static const corsOriginOption = 'cors-origin';
   static const rewrite404sFlag = 'rewrite-404s';
 
   ServeCommand() {
@@ -44,13 +42,8 @@ class ServeCommand extends Command<int> {
           help: 'Rewrite every request that returns a 404 to /index.html')
       ..addFlag(corsFlag,
           defaultsTo: false,
-          help: 'Add CORS headers to the responses for loopback origins and '
-              'each --$corsOriginOption, so that a page on another origin can '
-              'load this app')
-      ..addMultiOption(corsOriginOption,
-          valueHelp: 'origin',
-          help: 'Also allow this origin for --$corsFlag, for example '
-              'https://dev.example.com:8443 (repeatable)');
+          help: 'Add CORS headers to the responses for loopback origins, so '
+              'that a page on another loopback origin can load this app');
   }
 
   @override
@@ -108,25 +101,8 @@ class ServeCommand extends Command<int> {
     return null;
   }
 
-  String _parseCorsOriginArg(String value) {
-    try {
-      return parseCorsOrigin(value);
-    } on FormatException catch (e) {
-      usageException('Invalid --$corsOriginOption "$value". ${e.message}.');
-    }
-  }
-
   @override
   Future<int> run() async {
-    final cors = argResults![corsFlag] == true;
-    final corsOrigins = [
-      for (final value in argResults![corsOriginOption] as List<String>)
-        _parseCorsOriginArg(value),
-    ];
-    if (corsOrigins.isNotEmpty && !cors) {
-      usageException('--$corsOriginOption requires --$corsFlag.');
-    }
-
     if (!_canUseWebdev) {
       print(_webdevCompatibilityHelp);
       return ExitCode.usage.code;
@@ -219,8 +195,7 @@ class ServeCommand extends Command<int> {
           portToProxy: portsToProxyByDir[dir],
           portToServe: portsToServeByDir[dir]!,
           rewrite404s: argResults![rewrite404sFlag] == true,
-          cors: cors,
-          corsOrigins: corsOrigins,
+          cors: argResults![corsFlag] == true,
         ));
       } catch (e, stackTrace) {
         proxiesFailed = true;
