@@ -1,5 +1,11 @@
 ## Unreleased
 
+- Remove the `/$sseHandler` proxy. It served webdev's live-reload channel for
+  webdev versions older than 2.5.9 (dwds < 4.0.0), which require a Dart SDK
+  older than 3.0 and so cannot run with this package. Newer webdev versions
+  serve that channel as `$dwdsSseHandler` on webdev serve's own port, so the
+  browser connects to it directly.
+
 ## 0.1.15
 
 - Allow `webdev` versions up to `<5.0.0` (support `webdev` 4.x).
