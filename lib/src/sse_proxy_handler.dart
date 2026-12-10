@@ -19,12 +19,30 @@ import 'package:http/http.dart' as http;
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_proxy/shelf_proxy.dart' as shelf_proxy;
 
-String _sseHeaders(String origin) => 'HTTP/1.1 200 OK\r\n'
+/// Matches `localhost`, `127.0.0.1`, and `[::1]` origins on any port.
+final _loopbackOriginPattern =
+    RegExp(r'^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$');
+
+/// Whether a browser page at [origin] may use the SSE proxy for [req].
+///
+/// Allows loopback origins and the proxy's own origin, so that other websites
+/// open in the browser cannot read the stream or send it messages.
+bool _isAllowedOrigin(shelf.Request req, String origin) {
+  if (_loopbackOriginPattern.hasMatch(origin)) return true;
+  final originUri = Uri.tryParse(origin);
+  final host = req.headers['host'];
+  return originUri != null &&
+      originUri.hasAuthority &&
+      host != null &&
+      originUri.authority.toLowerCase() == host.toLowerCase();
+}
+
+String _sseHeaders(String? origin) => 'HTTP/1.1 200 OK\r\n'
     'Content-Type: text/event-stream\r\n'
     'Cache-Control: no-cache\r\n'
     'Connection: keep-alive\r\n'
-    'Access-Control-Allow-Credentials: true\r\n'
-    'Access-Control-Allow-Origin: $origin\r\n'
+    '${origin == null ? '' : 'Access-Control-Allow-Credentials: true\r\n'
+        'Access-Control-Allow-Origin: $origin\r\n'}'
     '\r\n';
 
 /// [SseProxyHandler] proxies two-way communications of JSON encodable data
@@ -66,7 +84,7 @@ class SseProxyHandler {
 
     req.hijack((channel) {
       final sink = utf8.encoder.startChunkedConversion(channel.sink)
-        ..add(_sseHeaders(req.headers['origin'] ?? ''));
+        ..add(_sseHeaders(req.headers['origin']));
 
       StreamSubscription serverSseSub;
       StreamSubscription? reqChannelSub;
@@ -90,6 +108,11 @@ class SseProxyHandler {
     final path = req.requestedUri.path;
     if (path != _proxyUri.path) {
       return shelf.Response.notFound('');
+    }
+
+    final origin = req.headers['origin'];
+    if (origin != null && !_isAllowedOrigin(req, origin)) {
+      return shelf.Response.forbidden('');
     }
 
     if (req.headers['accept'] == 'text/event-stream' && req.method == 'GET') {

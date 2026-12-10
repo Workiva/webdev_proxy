@@ -1,5 +1,10 @@
 ## Unreleased
 
+- The SSE proxy no longer lets other websites read the `$sseHandler` stream or
+  send it messages. It answers 403 to a request whose `Origin` is not a loopback
+  origin (`localhost`, `127.0.0.1`, `[::1]`) or the proxy's own origin, and it
+  sends CORS headers only to allowed origins.
+
 ## 0.1.15
 
 - Allow `webdev` versions up to `<5.0.0` (support `webdev` 4.x).
