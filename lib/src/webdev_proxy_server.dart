@@ -20,7 +20,6 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_proxy/shelf_proxy.dart' as shelf_proxy;
 import 'package:webdev_proxy/src/proxy_root_index_handler.dart';
-import 'package:webdev_proxy/src/sse_proxy_handler.dart';
 
 import 'logging.dart';
 
@@ -58,14 +57,10 @@ class WebdevProxyServer {
   }) async {
     final serverHostname = hostname == 'any' ? 'localhost' : hostname;
     final serverUri = Uri.parse('http://$serverHostname:$portToProxy');
-    final serverSseUri = serverUri.replace(path: r'/$sseHandler');
-    final sseUri = Uri.parse(r'/$sseHandler');
 
     final proxyHandler =
         shelf_proxy.proxyHandler(serverUri, proxyName: 'webdev_proxy');
-    var cascade = shelf.Cascade()
-        .add(SseProxyHandler(sseUri, serverSseUri).handler)
-        .add(proxyHandler);
+    var cascade = shelf.Cascade().add(proxyHandler);
     if (rewrite404s) {
       cascade = cascade.add(proxyRootIndexHandler(proxyHandler));
     }
