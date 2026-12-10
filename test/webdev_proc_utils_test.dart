@@ -13,6 +13,7 @@
 // limitations under the License.
 
 @TestOn('vm')
+import 'package:pub_semver/pub_semver.dart';
 import 'package:test/test.dart';
 
 import 'package:webdev_proxy/src/webdev_proc_utils.dart';
@@ -39,6 +40,45 @@ void main() {
       final version = getGlobalWebdevVersion();
       expect(version, isNotNull);
       expect(webdevCompatibility.allows(version!), isTrue);
+    });
+  });
+
+  group('parseWebdevVersionOutput()', () {
+    test('parses plain version output', () {
+      expect(parseWebdevVersionOutput('4.0.3\n'), Version(4, 0, 3));
+    });
+
+    test('parses the version after pub re-resolves the global package', () {
+      const output = 'Resolving dependencies in '
+          '`/home/user/.pub-cache/global_packages/webdev`...\n'
+          'Downloading packages...\n'
+          'No dependencies would change in '
+          '`/home/user/.pub-cache/global_packages/webdev`.\n'
+          'Building package executable...\n'
+          'Built webdev:webdev.\n'
+          '4.0.3\n'
+          '\n';
+      expect(parseWebdevVersionOutput(output), Version(4, 0, 3));
+    });
+
+    test('parses output with Windows line endings', () {
+      expect(
+        parseWebdevVersionOutput('Downloading packages...\r\n4.0.3\r\n'),
+        Version(4, 0, 3),
+      );
+    });
+
+    test('throws a FormatException with the full output if no version', () {
+      const output = 'Downloading packages...\nBuilt webdev:webdev.\n';
+      expect(
+        () => parseWebdevVersionOutput(output),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message',
+            contains('Downloading packages...\nBuilt webdev:webdev.'))),
+      );
+    });
+
+    test('throws a FormatException for empty output', () {
+      expect(() => parseWebdevVersionOutput(''), throwsFormatException);
     });
   });
 
