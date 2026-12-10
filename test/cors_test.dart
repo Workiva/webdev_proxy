@@ -336,7 +336,7 @@ void main() {
     });
 
     test(
-        'answers 500 if webdev is down, with CORS headers only for an '
+        'answers 503 if webdev is down, with CORS headers only for an '
         'allowed origin', () async {
       final stoppedServer = await HttpMultiServer.loopback(0);
       final closedPort = stoppedServer.port;
@@ -344,7 +344,7 @@ void main() {
       proxy = await startCorsProxy(portToProxy: closedPort);
 
       final allowed = await get('/main.dart.js');
-      expect(allowed.statusCode, 500);
+      expect(allowed.statusCode, 503);
       expect(allowed.headers,
           containsPair('access-control-allow-origin', _pageOrigin));
       expect(allowed.headers,
@@ -353,14 +353,14 @@ void main() {
 
       final other =
           await get('/main.dart.js', origin: 'http://wdesk.localhost:8080');
-      expect(other.statusCode, 500);
+      expect(other.statusCode, 503);
       expect(other.headers, isNot(contains('access-control-allow-origin')));
-      expect(other.headers, isNot(contains('vary')));
+      expect(other.headers, containsPair('vary', 'Origin'));
 
       final noOrigin = await get('/main.dart.js', origin: null);
-      expect(noOrigin.statusCode, 500);
+      expect(noOrigin.statusCode, 503);
       expect(noOrigin.headers, isNot(contains('access-control-allow-origin')));
-      expect(noOrigin.headers, isNot(contains('vary')));
+      expect(noOrigin.headers, containsPair('vary', 'Origin'));
     });
   });
 }

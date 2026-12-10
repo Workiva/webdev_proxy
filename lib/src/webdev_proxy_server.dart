@@ -19,6 +19,7 @@ import 'package:io/ansi.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_proxy/shelf_proxy.dart' as shelf_proxy;
+import 'package:webdev_proxy/src/connection_refused_middleware.dart';
 import 'package:webdev_proxy/src/cors_middleware.dart';
 import 'package:webdev_proxy/src/proxy_root_index_handler.dart';
 import 'package:webdev_proxy/src/sse_proxy_handler.dart';
@@ -74,7 +75,8 @@ class WebdevProxyServer {
     if (rewrite404s) {
       cascade = cascade.add(proxyRootIndexHandler(proxyHandler));
     }
-    var handler = cascade.handler;
+    var handler = connectionRefusedMiddleware(serverUri)(cascade.handler);
+    // Outside the 503 middleware, so that the 503 gets CORS headers.
     if (cors) {
       handler = corsMiddleware()(handler);
     }

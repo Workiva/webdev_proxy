@@ -5,6 +5,9 @@
   `FormatException`.
 - Add the opt-in `--cors` flag to `serve`, so that a page on another loopback
   origin can load the app.
+- While `webdev serve` refuses connections, for example while it starts,
+  `serve` answers each request with 503 and logs one warning. Before, each
+  request got a 500 and logged a stack trace.
 
 ## 0.1.15
 

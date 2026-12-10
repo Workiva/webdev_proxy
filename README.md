@@ -93,6 +93,14 @@ To pass arguments to `webdev serve`, e.g. to enable auto-refresh:
 $ webdev_proxy serve -- --auto=refresh
 ```
 
+#### While `webdev serve` starts
+
+The proxy listens before `webdev serve` does. Until `webdev serve` accepts
+connections, the proxy answers each request with `503 Service Unavailable` and
+a short plain-text body, and logs one warning. It logs another warning only if
+`webdev serve` refuses a connection again after it answered a request. Other
+errors still get a 500 and log the error.
+
 #### Cross-origin requests (CORS)
 
 Use `--cors` when a page on another origin loads the app, for example a
@@ -107,7 +115,7 @@ request from an allowed origin:
 
 - It adds `Access-Control-Allow-Origin` (the origin of the request) and
   `Access-Control-Allow-Credentials: true` to every response, including error
-  responses.
+  responses and the 503 that the proxy sends while `webdev serve` starts.
 - It answers a preflight request with 204 itself. The preflight does not go to
   `webdev serve`.
 
