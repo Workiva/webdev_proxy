@@ -16,29 +16,15 @@ import 'package:shelf/shelf.dart' as shelf;
 
 import 'package:webdev_proxy/src/logging.dart';
 
-/// Matches the loopback origins that [corsMiddleware] allows: `localhost`,
-/// `127.0.0.1`, and `[::1]`, with `http` or `https` and any port.
+/// Matches `localhost`, `127.0.0.1`, and `[::1]` origins on any port.
 final loopbackOriginPattern =
     RegExp(r'^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$');
 
-/// Returns middleware that lets pages on loopback origins make CORS requests
-/// to the inner handler.
+/// Returns middleware that allows CORS requests from loopback origins.
 ///
-/// [loopbackOriginPattern] matches the allowed origins.
-///
-/// For a request from an allowed origin, every response gets
-/// `Access-Control-Allow-Origin` with that origin and
-/// `Access-Control-Allow-Credentials: true`. This includes error responses,
-/// and the 500 response that replaces an error that the inner handler throws.
-/// A preflight request gets a 204 response, and the inner handler doesn't see
-/// it.
-///
-/// A request from another origin, or a request with no `Origin` header, goes
-/// to the inner handler unchanged. This middleware adds no CORS headers to its
-/// response, and an error that the inner handler throws for it goes through.
-///
-/// Every response that this middleware returns gets `Vary: Origin`, because
-/// its CORS headers depend on the `Origin` of the request.
+/// Responses to a loopback origin, errors included, echo that origin with
+/// credentials allowed. Preflights get a 204. Other requests pass through
+/// without CORS headers. Every response gets `Vary: Origin`.
 shelf.Middleware corsMiddleware() {
   return (innerHandler) => (request) async {
         final origin = request.headers['origin'];

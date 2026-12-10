@@ -51,8 +51,8 @@ class WebdevProxyServer {
   /// request that fetches the root index path (`/`) unless [rewrite404s] is
   /// false.
   ///
-  /// If [cors] is true, the proxy adds CORS headers to the responses for
-  /// requests from loopback origins, as [corsMiddleware] describes.
+  /// If [cors] is true, the proxy allows CORS requests from loopback origins
+  /// (see [corsMiddleware]).
   static Future<WebdevProxyServer> start({
     required String dir,
     required String hostname,
