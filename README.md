@@ -93,6 +93,14 @@ To pass arguments to `webdev serve`, e.g. to enable auto-refresh:
 $ webdev_proxy serve -- --auto=refresh
 ```
 
+#### While `webdev serve` starts
+
+The proxy listens before `webdev serve` does. Until `webdev serve` accepts
+connections, the proxy answers each request with `503 Service Unavailable` and
+a short plain-text body, and logs one warning. It logs another warning only if
+`webdev serve` refuses a connection again after it answered a request. Other
+errors still get a 500 and log the error.
+
 [pub-global]: https://dart.dev/tools/pub/cmd/pub-global
 [pub-global-activate]: https://dart.dev/tools/pub/cmd/pub-global#activating-a-package
 [webdev-install]: https://github.com/dart-lang/webdev#requirements
