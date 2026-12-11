@@ -34,7 +34,7 @@ Usage: webdev_proxy serve [-- [webdev serve arguments]]
 -h, --help                 Print this usage information.
     --[no-]rewrite-404s    Rewrite every request that returns a 404 to /index.html
                            (defaults to on)
-    --[no-]cors            Add CORS headers to the responses for loopback origins, so that a page on another loopback origin can load this app
+    --[no-]cors            Add CORS headers to the responses for requests from localhost, 127.0.0.1, and [::1] origins (http or https, any port). Off by default.
 
 Run "webdev_proxy help" to see global options.
 
@@ -92,52 +92,6 @@ To pass arguments to `webdev serve`, e.g. to enable auto-refresh:
 ```bash
 $ webdev_proxy serve -- --auto=refresh
 ```
-
-#### Cross-origin requests (CORS)
-
-Use `--cors` when a page on another origin loads the app, for example a
-microfrontend that a host page on `http://localhost:8080` loads:
-
-```bash
-$ webdev_proxy serve --cors --no-rewrite-404s -- web:9100
-```
-
-CORS is off by default. With `--cors`, the proxy does these things for a
-request from an allowed origin:
-
-- It adds `Access-Control-Allow-Origin` (the origin of the request) and
-  `Access-Control-Allow-Credentials: true` to every response, including error
-  responses.
-- It answers a preflight request with 204 itself. The preflight does not go to
-  `webdev serve`.
-
-The allowed origins are `localhost`, `127.0.0.1`, and `[::1]`, with `http` or
-`https` and any port. Requests from other origins get no CORS headers, with
-one exception: for `GET /$sseHandler` with `Accept: text/event-stream`, the
-SSE proxy echoes any `Origin` in `Access-Control-Allow-Origin`, with
-`Access-Control-Allow-Credentials: true`. The SSE proxy does this with or
-without `--cors`.
-
-Every response that the inner handler returns gets `Vary: Origin`. The inner
-handler is the part of the proxy that sends requests on to `webdev serve`.
-These responses get no `Vary`:
-
-- The 500 that shelf sends when the inner handler throws an error for a
-  request from another origin, or for a request with no `Origin`.
-- The SSE response, because the SSE proxy takes over the connection.
-
-#### Limits
-
-- Only `localhost`, `127.0.0.1`, and `[::1]` origins work with `--cors`. The
-  build daemon of `webdev serve` (build_runner 2.15.3 and later) answers 403 if
-  the host of the `Origin` header is not `localhost` or a loopback IP address.
-  If a team needs custom dev hostnames, the path is an allow-list in
-  build_runner. Removing the `Origin` header in the proxy would turn off that
-  check, so that change needs a security review.
-- webdev_proxy reads a bare word after `--`, such as `mfe` in `--config mfe`,
-  as a directory to serve. Thus an option after `--` that takes a value, such
-  as a build_runner option, must use the `--name=value` form, for example
-  `--config=mfe`.
 
 [pub-global]: https://dart.dev/tools/pub/cmd/pub-global
 [pub-global-activate]: https://dart.dev/tools/pub/cmd/pub-global#activating-a-package

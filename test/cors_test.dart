@@ -185,7 +185,7 @@ void main() {
         'http://evillocalhost',
         'http://LOCALHOST:8080',
         'http://localhost:8080/',
-        'http://wdesk.localhost:8080',
+        'http://app.localhost:8080',
         'http://evil.com/.localhost',
         'http://127.0.0.2:8080',
         'ws://localhost:8080',
@@ -352,7 +352,7 @@ void main() {
       expect(allowed.headers, containsPair('vary', 'Origin'));
 
       final other =
-          await get('/main.dart.js', origin: 'http://wdesk.localhost:8080');
+          await get('/main.dart.js', origin: 'http://app.localhost:8080');
       expect(other.statusCode, 500);
       expect(other.headers, isNot(contains('access-control-allow-origin')));
       expect(other.headers, isNot(contains('vary')));
