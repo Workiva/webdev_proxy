@@ -42,8 +42,9 @@ class ServeCommand extends Command<int> {
           help: 'Rewrite every request that returns a 404 to /index.html')
       ..addFlag(corsFlag,
           defaultsTo: false,
-          help: 'Add CORS headers to the responses for loopback origins, so '
-              'that a page on another loopback origin can load this app');
+          help: 'Add CORS headers to the responses for requests from '
+              'localhost, 127.0.0.1, and [::1] origins (http or https, any '
+              'port). Off by default.');
   }
 
   @override
