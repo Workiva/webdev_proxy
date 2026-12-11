@@ -32,12 +32,19 @@ import 'package:webdev_proxy/src/webdev_server.dart';
 ///
 /// Runs `webdev serve` behind a simple HTTP proxy.
 class ServeCommand extends Command<int> {
+  static const corsFlag = 'cors';
   static const rewrite404sFlag = 'rewrite-404s';
 
   ServeCommand() {
-    argParser.addFlag(rewrite404sFlag,
-        defaultsTo: true,
-        help: 'Rewrite every request that returns a 404 to /index.html');
+    argParser
+      ..addFlag(rewrite404sFlag,
+          defaultsTo: true,
+          help: 'Rewrite every request that returns a 404 to /index.html')
+      ..addFlag(corsFlag,
+          defaultsTo: false,
+          help: 'Add CORS headers to the responses for requests from '
+              'localhost, 127.0.0.1, and [::1] origins (http or https, any '
+              'port). Off by default.');
   }
 
   @override
@@ -189,6 +196,7 @@ class ServeCommand extends Command<int> {
           portToProxy: portsToProxyByDir[dir],
           portToServe: portsToServeByDir[dir]!,
           rewrite404s: argResults![rewrite404sFlag] == true,
+          cors: argResults![corsFlag] == true,
         ));
       } catch (e, stackTrace) {
         proxiesFailed = true;
