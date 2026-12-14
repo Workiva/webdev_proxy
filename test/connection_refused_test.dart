@@ -78,7 +78,7 @@ void main() {
         () async {
       var webdevUp = false;
       final handler = connectionRefusedMiddleware(serverUri)(
-          (_) => webdevUp ? shelf.Response.ok('manifest') : throw refused);
+          (_) => webdevUp ? shelf.Response.ok('ok') : throw refused);
       Future<int> statusCode() async => (await handler(_request())).statusCode;
 
       expect([await statusCode(), await statusCode(), await statusCode()],
@@ -87,7 +87,7 @@ void main() {
       expect(records.single.level, Level.WARNING);
       expect(
           records.single.message,
-          'GET /manifest.yaml: webdev serve at http://localhost:42263 '
+          'GET /main.dart.js: webdev serve at http://localhost:42263 '
           'refused the connection. Answering 503 until it accepts '
           'connections.');
 
@@ -145,7 +145,7 @@ void main() {
     }
 
     Future<http.Response> get({String? origin}) =>
-        http.get(Uri.parse('http://localhost:${proxy.port}/manifest.yaml'),
+        http.get(Uri.parse('http://localhost:${proxy.port}/main.dart.js'),
             headers: {if (origin != null) 'origin': origin});
 
     for (final rewrite404s in [false, true]) {
@@ -190,7 +190,7 @@ void main() {
         expect(record.level, Level.WARNING);
         expect(
             record.message,
-            'GET /manifest.yaml: webdev serve at http://localhost:$webdevPort '
+            'GET /main.dart.js: webdev serve at http://localhost:$webdevPort '
             'refused the connection. Answering 503 until it accepts '
             'connections.');
         expect(record.error, isNull);
@@ -207,8 +207,7 @@ void main() {
       final statusCodes = [(await get()).statusCode];
 
       final webdev = await shelf_io.serve(
-          (_) =>
-              shelf.Response.ok('manifest', headers: {'connection': 'close'}),
+          (_) => shelf.Response.ok('ok', headers: {'connection': 'close'}),
           'localhost',
           webdevPort);
       statusCodes.add((await get()).statusCode);
@@ -266,7 +265,7 @@ void main() {
 }
 
 shelf.Request _request() =>
-    shelf.Request('GET', Uri.parse('http://localhost:9100/manifest.yaml'));
+    shelf.Request('GET', Uri.parse('http://localhost:9100/main.dart.js'));
 
 Future<int> _closedPort() async {
   final server = await HttpMultiServer.loopback(0);
@@ -283,7 +282,7 @@ Future<int> _closedPort() async {
 Future<SocketException> _refusedConnectionError() async {
   final port = await _closedPort();
   try {
-    await http.get(Uri.parse('http://localhost:$port/manifest.yaml'));
+    await http.get(Uri.parse('http://localhost:$port/main.dart.js'));
   } on SocketException catch (error) {
     return error;
   }
