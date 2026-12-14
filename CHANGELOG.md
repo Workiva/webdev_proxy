@@ -6,6 +6,10 @@
   serve that channel as `$dwdsSseHandler` on webdev serve's own port, so the
   browser connects to it directly.
 
+- Parse the `webdev` version from the last line of `webdev --version` output, so
+  that the first `serve` after a Dart SDK change does not fail with a
+  `FormatException`.
+
 ## 0.1.15
 
 - Allow `webdev` versions up to `<5.0.0` (support `webdev` 4.x).

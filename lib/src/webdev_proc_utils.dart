@@ -37,7 +37,28 @@ Version? getGlobalWebdevVersion() {
   if (cachedWebdevVersionResult!.exitCode != 0) {
     return null;
   }
-  return Version.parse(cachedWebdevVersionResult!.stdout.toString().trim());
+  return parseWebdevVersionOutput(cachedWebdevVersionResult!.stdout.toString());
+}
+
+/// Parses the output of `dart pub global run webdev --version`.
+///
+/// After a Dart SDK change, `pub` re-resolves the globally activated package
+/// and prints its progress before the version, so only the last non-empty line
+/// is parsed. Throws a [FormatException] if that line is not a version.
+@visibleForTesting
+Version parseWebdevVersionOutput(String stdout) {
+  final lines = const LineSplitter()
+      .convert(stdout)
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty);
+  if (lines.isNotEmpty) {
+    try {
+      return Version.parse(lines.last);
+    } on FormatException {
+      // Fall through so that the error shows the full output.
+    }
+  }
+  return Version.parse(stdout.trim());
 }
 
 /// Prints the output from `webdev help serve` with a header that explains how
