@@ -20,7 +20,11 @@
 - Forward the client's `Host` header to `webdev serve` instead of the address
   of the `webdev serve` port. dwds builds the URL of its dev handler from that
   header, so the injected client now opens its live-reload connection to the
-  proxy's origin rather than to the port behind it.
+  proxy's origin rather than to the port behind it. With `webdev` 5, which
+  rejects a `Host` that isn't `localhost`, its `--hostname`, or an IP address,
+  a proxy opened through another name (such as an `/etc/hosts` alias) now gets
+  `webdev`'s 403. Pass that name to `webdev`:
+  `webdev_proxy serve -- --hostname=<name>`.
 
 ## 0.1.16
 

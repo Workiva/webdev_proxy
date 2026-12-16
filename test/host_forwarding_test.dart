@@ -91,6 +91,15 @@ void main() {
     expect(upstreamHosts, ['127.0.0.1:${proxy.port}']);
   });
 
+  test('forwards an IPv6 address Host', () async {
+    proxy = await startProxy();
+
+    final response =
+        await get('/main.dart.bootstrap.js', host: '[::1]:${proxy.port}');
+    expect(response.body, 'http://[::1]:${proxy.port}/\$dwdsSseHandler');
+    expect(upstreamHosts, ['[::1]:${proxy.port}']);
+  });
+
   test('forwards the Host for the index that replaces a 404', () async {
     proxy = await startProxy(rewrite404s: true);
 
