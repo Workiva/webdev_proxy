@@ -21,6 +21,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_proxy/shelf_proxy.dart' as shelf_proxy;
 import 'package:webdev_proxy/src/connection_refused_middleware.dart';
 import 'package:webdev_proxy/src/cors_middleware.dart';
+import 'package:webdev_proxy/src/host_check_middleware.dart';
 import 'package:webdev_proxy/src/proxy_root_index_handler.dart';
 
 import 'logging.dart';
@@ -53,6 +54,9 @@ class WebdevProxyServer {
   ///
   /// If [cors] is true, the proxy allows CORS requests from loopback origins
   /// (see [corsMiddleware]).
+  ///
+  /// The proxy rejects requests for hosts that [hostname] does not allow (see
+  /// [hostCheckMiddleware]).
   static Future<WebdevProxyServer> start({
     required String dir,
     required String hostname,
@@ -75,6 +79,7 @@ class WebdevProxyServer {
     if (cors) {
       handler = corsMiddleware()(handler);
     }
+    handler = hostCheckMiddleware(hostname)(handler);
 
     final server = await HttpMultiServer.bind(hostname, portToServe);
     shelf_io.serveRequests(server, handler);
