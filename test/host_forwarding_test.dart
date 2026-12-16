@@ -34,12 +34,14 @@ void main() {
   final upstreamClientHostHeaders = <String?>[];
 
   late StreamController<List<int>> upstreamEvents;
+  var upstreamEventStreamType = 'text/event-stream';
 
   setUp(() async {
     upstreamHosts.clear();
     upstreamOrigins.clear();
     upstreamClientHostHeaders.clear();
     upstreamEvents = StreamController();
+    upstreamEventStreamType = 'text/event-stream';
     // Like the dwds injector, which builds `$dwdsDevHandlerPath` from the
     // authority of the bootstrap script request.
     upstream = await shelf_io.serve((request) {
@@ -53,7 +55,7 @@ void main() {
       if (request.url.path == r'$dwdsSseHandler') {
         upstreamEvents.add(utf8.encode('data: first\n\n'));
         return shelf.Response.ok(upstreamEvents.stream,
-            headers: {'content-type': 'text/event-stream'},
+            headers: {'content-type': upstreamEventStreamType},
             context: {'shelf.io.buffer_output': false});
       }
       return shelf.Response.ok(
@@ -103,31 +105,38 @@ void main() {
     expect(upstreamHosts, ['127.0.0.1:${proxy.port}']);
   });
 
-  for (final corsOrigins in [
-    const <String>[],
-    [_extraOrigin]
-  ]) {
-    test(
-        'delivers an event-stream event while the upstream stream stays open'
-        '${corsOrigins.isEmpty ? '' : ', with --cors-origin'}', () async {
-      proxy = await startProxy(corsOrigins: corsOrigins);
-      final request = http.Request(
-          'GET', Uri.parse('http://localhost:${proxy.port}/\$dwdsSseHandler'))
-        ..headers.addAll({
-          'accept': 'text/event-stream',
-          if (corsOrigins.isNotEmpty) 'origin': _extraOrigin,
-        });
-      final client = http.Client();
-      addTearDown(client.close);
-      final response = await client.send(request);
-      expect(response.statusCode, 200);
-      final firstChunk = await response.stream
-          .transform(utf8.decoder)
-          .first
-          .timeout(const Duration(seconds: 5));
-      expect(firstChunk, 'data: first\n\n');
-    });
+  Future<void> expectFirstEvent(
+      {Iterable<String> corsOrigins = const []}) async {
+    proxy = await startProxy(corsOrigins: corsOrigins);
+    final request = http.Request(
+        'GET', Uri.parse('http://localhost:${proxy.port}/\$dwdsSseHandler'))
+      ..headers.addAll({
+        'accept': 'text/event-stream',
+        if (corsOrigins.isNotEmpty) 'origin': _extraOrigin,
+      });
+    final client = http.Client();
+    addTearDown(client.close);
+    final response = await client.send(request);
+    expect(response.statusCode, 200);
+    final firstChunk = await response.stream
+        .transform(utf8.decoder)
+        .first
+        .timeout(const Duration(seconds: 5));
+    expect(firstChunk, 'data: first\n\n');
   }
+
+  test('delivers an event-stream event while the upstream stream stays open',
+      () => expectFirstEvent());
+
+  test(
+      'delivers an event-stream event while the upstream stream stays open, '
+      'with --cors-origin',
+      () => expectFirstEvent(corsOrigins: [_extraOrigin]));
+
+  test('matches the event-stream media type in any case, with parameters', () {
+    upstreamEventStreamType = 'Text/Event-Stream; charset=utf-8';
+    return expectFirstEvent();
+  });
 
   test('forwards an IPv6 address Host', () async {
     proxy = await startProxy();

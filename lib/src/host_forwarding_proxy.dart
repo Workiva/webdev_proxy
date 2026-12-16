@@ -35,8 +35,7 @@ shelf.Handler hostForwardingProxyHandler(Uri url, {String? proxyName}) {
   return (request) async {
     final response = await proxy(
         request.change(headers: {_clientHostHeader: request.headers['host']}));
-    final contentType = response.headers['content-type'] ?? '';
-    return contentType.startsWith('text/event-stream')
+    return response.mimeType == 'text/event-stream'
         ? response.change(context: {'shelf.io.buffer_output': false})
         : response;
   };
