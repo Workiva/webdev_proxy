@@ -107,7 +107,7 @@ void main() {
     test('proxies a request for localhost', () async {
       final (status, body) = await get('localhost:${proxy.port}');
       expect(status, 200);
-      expect(body, 'localhost:${upstream.port}');
+      expect(body, 'localhost:${proxy.port}');
     });
 
     test('rejects a request for another host', () async {

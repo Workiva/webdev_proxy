@@ -17,6 +17,10 @@
   requests from the given exact origins. The proxy drops the `Origin` header of
   those requests before it forwards them, since the build daemon behind
   `webdev serve` rejects non-loopback origins.
+- Forward the client's `Host` header to `webdev serve` instead of the address
+  of the `webdev serve` port. dwds builds the URL of its dev handler from that
+  header, so the injected client now opens its live-reload connection to the
+  proxy's origin rather than to the port behind it.
 
 ## 0.1.16
 

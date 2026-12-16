@@ -18,10 +18,10 @@ import 'package:http_multi_server/http_multi_server.dart';
 import 'package:io/ansi.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
-import 'package:shelf_proxy/shelf_proxy.dart' as shelf_proxy;
 import 'package:webdev_proxy/src/connection_refused_middleware.dart';
 import 'package:webdev_proxy/src/cors_middleware.dart';
 import 'package:webdev_proxy/src/host_check_middleware.dart';
+import 'package:webdev_proxy/src/host_forwarding_proxy.dart';
 import 'package:webdev_proxy/src/proxy_root_index_handler.dart';
 
 import 'logging.dart';
@@ -72,7 +72,7 @@ class WebdevProxyServer {
     final serverUri = Uri.parse('http://$serverHostname:$portToProxy');
 
     final proxyHandler =
-        shelf_proxy.proxyHandler(serverUri, proxyName: 'webdev_proxy');
+        hostForwardingProxyHandler(serverUri, proxyName: 'webdev_proxy');
     var cascade = shelf.Cascade().add(proxyHandler);
     if (rewrite404s) {
       cascade = cascade.add(proxyRootIndexHandler(proxyHandler));
