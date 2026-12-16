@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Allow `webdev` versions up to `<6.0.0` (support `webdev` 5.x).
 - Parse the `webdev` version from the last line of `webdev --version` output, so
   that the first `serve` after a Dart SDK change does not fail with a
   `FormatException`.
