@@ -21,12 +21,9 @@
   of the `webdev serve` port. dwds builds the URL of its dev handler from that
   header, so the injected client now opens its live-reload connection,
   `$dwdsSseHandler`, through the proxy rather than directly to the
-  `webdev serve` port. The proxy doesn't buffer
-  `text/event-stream` responses, so that connection gets each event as
-  `webdev` sends it. With `webdev` 5, which rejects a `Host` that isn't
-  `localhost`, its `--hostname`, or an IP address, a proxy opened through
-  another name (such as an `/etc/hosts` alias) now gets `webdev`'s 403. Pass
-  that name to `webdev`: `webdev_proxy serve -- --hostname=<name>`.
+  `webdev serve` port. The proxy doesn't buffer `text/event-stream` responses,
+  so that connection gets each event as `webdev` sends it. Only a `Host` that
+  passes the proxy's own `Host` check reaches `webdev serve`.
 
 ## 0.1.16
 
