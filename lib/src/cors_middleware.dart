@@ -20,17 +20,27 @@ import 'package:webdev_proxy/src/logging.dart';
 final loopbackOriginPattern =
     RegExp(r'^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$');
 
-/// Returns middleware that allows CORS requests from loopback origins.
+/// Returns middleware that allows CORS requests from loopback origins and
+/// from each of [extraOrigins], which must match exactly.
 ///
-/// Responses to a loopback origin, errors included, echo that origin with
-/// credentials allowed. Preflights get a 204. Other requests pass through
-/// without CORS headers. Every response gets `Vary: Origin`.
-shelf.Middleware corsMiddleware() {
+/// Responses to an allowed origin, errors included, echo that origin with
+/// credentials allowed. Preflights from an allowed origin get a 204 and never
+/// reach the inner handler. Other requests pass through without CORS headers.
+/// Every response gets `Vary: Origin`.
+///
+/// The build daemon behind `webdev serve` rejects requests with a
+/// non-loopback `Origin`, so requests from [extraOrigins] reach the inner
+/// handler without one.
+shelf.Middleware corsMiddleware({Iterable<String> extraOrigins = const []}) {
+  final extra = extraOrigins.toSet();
   return (innerHandler) => (request) async {
         final origin = request.headers['origin'];
-        if (origin == null || !loopbackOriginPattern.hasMatch(origin)) {
+        if (origin == null ||
+            !(loopbackOriginPattern.hasMatch(origin) ||
+                extra.contains(origin))) {
           return _addVaryOrigin(await innerHandler(request));
         }
+        final isExtra = !loopbackOriginPattern.hasMatch(origin);
 
         if (request.method == 'OPTIONS' &&
             request.headers.containsKey('access-control-request-method')) {
@@ -39,7 +49,8 @@ shelf.Middleware corsMiddleware() {
 
         shelf.Response response;
         try {
-          response = await innerHandler(request);
+          response = await innerHandler(
+              isExtra ? request.change(headers: {'origin': null}) : request);
         } on shelf.HijackException {
           rethrow;
         } catch (error, stackTrace) {

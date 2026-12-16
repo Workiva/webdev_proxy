@@ -18,10 +18,10 @@ import 'package:http_multi_server/http_multi_server.dart';
 import 'package:io/ansi.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
-import 'package:shelf_proxy/shelf_proxy.dart' as shelf_proxy;
 import 'package:webdev_proxy/src/connection_refused_middleware.dart';
 import 'package:webdev_proxy/src/cors_middleware.dart';
 import 'package:webdev_proxy/src/host_check_middleware.dart';
+import 'package:webdev_proxy/src/host_forwarding_proxy.dart';
 import 'package:webdev_proxy/src/proxy_root_index_handler.dart';
 
 import 'logging.dart';
@@ -52,8 +52,9 @@ class WebdevProxyServer {
   /// request that fetches the root index path (`/`) unless [rewrite404s] is
   /// false.
   ///
-  /// If [cors] is true, the proxy allows CORS requests from loopback origins
-  /// (see [corsMiddleware]).
+  /// If [cors] is true or [corsOrigins] is not empty, the proxy allows CORS
+  /// requests from loopback origins and from each of [corsOrigins] (see
+  /// [corsMiddleware]).
   ///
   /// The proxy rejects requests for hosts that [hostname] does not allow (see
   /// [hostCheckMiddleware]).
@@ -64,20 +65,22 @@ class WebdevProxyServer {
     int portToServe = 0,
     bool rewrite404s = true,
     bool cors = false,
+    Iterable<String> corsOrigins = const [],
   }) async {
+    final allowsCors = cors || corsOrigins.isNotEmpty;
     final serverHostname = hostname == 'any' ? 'localhost' : hostname;
     final serverUri = Uri.parse('http://$serverHostname:$portToProxy');
 
     final proxyHandler =
-        shelf_proxy.proxyHandler(serverUri, proxyName: 'webdev_proxy');
+        hostForwardingProxyHandler(serverUri, proxyName: 'webdev_proxy');
     var cascade = shelf.Cascade().add(proxyHandler);
     if (rewrite404s) {
       cascade = cascade.add(proxyRootIndexHandler(proxyHandler));
     }
     var handler = connectionRefusedMiddleware(serverUri)(cascade.handler);
     // Outside the 503 middleware, so that the 503 gets CORS headers.
-    if (cors) {
-      handler = corsMiddleware()(handler);
+    if (allowsCors) {
+      handler = corsMiddleware(extraOrigins: corsOrigins)(handler);
     }
     handler = hostCheckMiddleware(hostname)(handler);
 
@@ -87,8 +90,9 @@ class WebdevProxyServer {
     log.info(green
         .wrap('Serving `$dir` proxy on http://$proxyHostname:$portToServe\n'));
     log.fine('... forwards to http://$serverHostname:$portToProxy');
-    if (cors) {
-      log.info('... allows CORS requests from loopback origins\n');
+    if (allowsCors) {
+      final origins = ['loopback origins', ...corsOrigins].join(', ');
+      log.info('... allows CORS requests from $origins\n');
     }
     return WebdevProxyServer._(server);
   }

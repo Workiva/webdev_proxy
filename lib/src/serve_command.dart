@@ -15,6 +15,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
 import 'package:io/ansi.dart';
 import 'package:io/io.dart';
@@ -33,6 +34,7 @@ import 'package:webdev_proxy/src/webdev_server.dart';
 /// Runs `webdev serve` behind a simple HTTP proxy.
 class ServeCommand extends Command<int> {
   static const corsFlag = 'cors';
+  static const corsOriginOption = 'cors-origin';
   static const rewrite404sFlag = 'rewrite-404s';
 
   ServeCommand() {
@@ -44,7 +46,12 @@ class ServeCommand extends Command<int> {
           defaultsTo: false,
           help: 'Add CORS headers to the responses for requests from '
               'localhost, 127.0.0.1, and [::1] origins (http or https, any '
-              'port). Off by default.');
+              'port). Off by default.')
+      ..addMultiOption(corsOriginOption,
+          valueHelp: 'origin',
+          help: 'Also add CORS headers for requests from this exact origin, '
+              'such as https://app.example.com. Implies --cors. Repeat or '
+              'separate with commas for several origins.');
   }
 
   @override
@@ -116,6 +123,7 @@ class ServeCommand extends Command<int> {
     // To enforce this, we validate that [argResults.rest] is exactly equal to
     // all the arguments after the `--`.
     assertNoPositionalArgsBeforeSeparator(name, argResults!, usageException);
+    final corsOrigins = parseCorsOrigins(argResults!, usageException);
 
     final exitCodeCompleter = Completer<int>();
     var interruptReceived = false;
@@ -197,6 +205,7 @@ class ServeCommand extends Command<int> {
           portToServe: portsToServeByDir[dir]!,
           rewrite404s: argResults![rewrite404sFlag] == true,
           cors: argResults![corsFlag] == true,
+          corsOrigins: corsOrigins,
         ));
       } catch (e, stackTrace) {
         proxiesFailed = true;
@@ -235,4 +244,56 @@ class ServeCommand extends Command<int> {
 
     return exitCodeCompleter.future;
   }
+}
+
+/// Returns the `--cors-origin` values, or calls [usageException] if one isn't
+/// an exact origin or if `--no-cors` is also given.
+List<String> parseCorsOrigins(
+    ArgResults argResults, void Function(String message) usageException) {
+  final origins = argResults[ServeCommand.corsOriginOption] as List<String>;
+  if (origins.isNotEmpty &&
+      argResults.wasParsed(ServeCommand.corsFlag) &&
+      argResults[ServeCommand.corsFlag] == false) {
+    usageException('--no-${ServeCommand.corsFlag} can\'t be combined with '
+        '--${ServeCommand.corsOriginOption}.');
+  }
+  for (final origin in origins) {
+    final problem = _corsOriginProblem(origin);
+    if (problem != null) {
+      usageException(
+          'Invalid --${ServeCommand.corsOriginOption} "$origin": $problem');
+    }
+  }
+  return origins;
+}
+
+final _hostPattern = RegExp(r'^[a-z0-9.-]+$');
+
+/// Returns why [value] isn't an origin in the form a browser sends in the
+/// `Origin` header, or null if it is one.
+String? _corsOriginProblem(String value) {
+  const expected = 'expected an origin such as https://app.example.com';
+  final Uri uri;
+  try {
+    uri = Uri.parse(value);
+  } on FormatException {
+    return expected;
+  }
+  if (!uri.isScheme('http') && !uri.isScheme('https')) {
+    return '$expected (http or https)';
+  }
+  if (uri.host.contains('*')) {
+    return 'wildcards aren\'t supported; list each origin';
+  }
+  final isIpv6 = uri.host.contains(':');
+  if (uri.host.isEmpty || (!isIpv6 && !_hostPattern.hasMatch(uri.host))) {
+    return expected;
+  }
+  if (uri.hasPort && (uri.port < 1 || uri.port > 65535)) {
+    return 'the port must be between 1 and 65535';
+  }
+  if (uri.origin != value) {
+    return 'use the exact origin, ${uri.origin}';
+  }
+  return null;
 }

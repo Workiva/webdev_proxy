@@ -13,6 +13,17 @@
 - While `webdev serve` refuses connections, for example while it starts,
   `serve` answers each request with 503 and logs one warning. Before, each
   request got a 500 and logged a stack trace.
+- Add the repeatable `--cors-origin` option to `serve`, which also allows CORS
+  requests from the given exact origins. The proxy drops the `Origin` header of
+  those requests before it forwards them, since the build daemon behind
+  `webdev serve` rejects non-loopback origins.
+- Forward the client's `Host` header to `webdev serve` instead of the address
+  of the `webdev serve` port. dwds builds the URL of its dev handler from that
+  header, so the injected client now opens its live-reload connection,
+  `$dwdsSseHandler`, through the proxy rather than directly to the
+  `webdev serve` port. The proxy doesn't buffer `text/event-stream` responses,
+  so that connection gets each event as `webdev` sends it. Only a `Host` that
+  passes the proxy's own `Host` check reaches `webdev serve`.
 
 ## 0.1.16
 
