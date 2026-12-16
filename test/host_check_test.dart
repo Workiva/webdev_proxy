@@ -173,6 +173,60 @@ void main() {
       await response.drain<void>();
     });
   });
+
+  group('WebdevProxyServer with corsOrigins', () {
+    const origin = 'https://app.example.com';
+    late HttpServer upstream;
+    late WebdevProxyServer proxy;
+    late HttpClient client;
+    late List<Map<String, String>> upstreamRequests;
+
+    setUp(() async {
+      upstreamRequests = [];
+      upstream = await shelf_io.serve((request) {
+        upstreamRequests.add(request.headers);
+        return shelf.Response.ok('upstream');
+      }, 'localhost', 0);
+      proxy = await WebdevProxyServer.start(
+          dir: 'web',
+          hostname: 'localhost',
+          portToProxy: upstream.port,
+          corsOrigins: [origin]);
+      client = HttpClient();
+    });
+
+    tearDown(() async {
+      client.close(force: true);
+      await proxy.close();
+      await upstream.close(force: true);
+    });
+
+    Future<HttpClientResponse> get(String host) async {
+      final request =
+          await client.get('localhost', proxy.port, '/main.dart.js');
+      request.headers.set(HttpHeaders.hostHeader, host);
+      request.headers.set('origin', origin);
+      return await request.close();
+    }
+
+    test('serves a named origin with a loopback host', () async {
+      final response = await get('localhost:${proxy.port}');
+      expect(response.statusCode, 200);
+      expect(response.headers.value('access-control-allow-origin'), origin);
+      await response.drain<void>();
+      expect(upstreamRequests.single['host'], 'localhost:${proxy.port}');
+      expect(upstreamRequests.single, isNot(contains('origin')));
+    });
+
+    test('rejects a named origin with another host, without CORS headers',
+        () async {
+      final response = await get('attacker.example:${proxy.port}');
+      expect(response.statusCode, 403);
+      expect(response.headers.value('access-control-allow-origin'), isNull);
+      await response.drain<void>();
+      expect(upstreamRequests, isEmpty);
+    });
+  });
 }
 
 Future<shelf.Response> _send(String hostname, String? host) async {
