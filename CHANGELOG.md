@@ -19,8 +19,9 @@
   `webdev serve` rejects non-loopback origins.
 - Forward the client's `Host` header to `webdev serve` instead of the address
   of the `webdev serve` port. dwds builds the URL of its dev handler from that
-  header, so the injected client now opens its live-reload connection to the
-  proxy's origin rather than to the port behind it. The proxy doesn't buffer
+  header, so the injected client now opens its live-reload connection,
+  `$dwdsSseHandler`, through the proxy rather than directly to the
+  `webdev serve` port. The proxy doesn't buffer
   `text/event-stream` responses, so that connection gets each event as
   `webdev` sends it. With `webdev` 5, which rejects a `Host` that isn't
   `localhost`, its `--hostname`, or an IP address, a proxy opened through
