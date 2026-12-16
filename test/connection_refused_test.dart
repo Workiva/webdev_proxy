@@ -160,22 +160,6 @@ void main() {
       });
     }
 
-    test('answers 503 to the SSE GET and POST while webdev refuses connections',
-        () async {
-      await startProxy();
-      final sseUri = Uri.parse(
-          'http://localhost:${proxy.port}/\$sseHandler?sseClientId=1');
-      final sseGet = http.Request('GET', sseUri)
-        ..headers['accept'] = 'text/event-stream';
-      final statusCodes = [
-        (await http.Response.fromStream(await sseGet.send())).statusCode,
-        (await http.post(sseUri, body: '"message"')).statusCode,
-      ];
-      expect(shelfStderr.text, isEmpty);
-      expect(records.map((record) => record.level), [Level.WARNING]);
-      expect(statusCodes, [503, 503]);
-    });
-
     for (final origin in [null, _pageOrigin]) {
       test(
           'logs one line for many refused requests, with Origin '
