@@ -79,6 +79,11 @@ Run "webdev help" to see global options.
 Note that you can configure the underlying `webdev serve` process by passing any
 of its supported command-line arguments after the `--` separator.
 
+The proxy answers 403 to requests for a host other than `localhost`, the
+`--hostname` value, or an IP address. If you open the app through another host
+name, pass it after `--`, for example
+`webdev_proxy serve -- --hostname=myapp.test`.
+
 #### Examples
 
 To run the default server and proxy:
