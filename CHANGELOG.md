@@ -1,5 +1,10 @@
 ## Unreleased
 
+- Behavior change: `serve` now answers 403 to requests whose `Host` header
+  names a host other than `localhost`, the `--hostname` value, or an IP
+  address, with any `webdev` version. This is the check that `webdev` 5 makes
+  against DNS rebinding. If you open the app through another host name, pass
+  it after `--`, for example `webdev_proxy serve -- --hostname=myapp.test`.
 - Remove the `/$sseHandler` proxy. It served webdev's live-reload channel for
   webdev versions older than 2.5.9 (dwds < 4.0.0), which require a Dart SDK
   older than 3.0 and so cannot run with this package. Newer webdev versions
