@@ -1,5 +1,5 @@
 name: webdev_proxy
-version: 0.1.15
+version: 0.1.16
 private: true
 homepage: https://github.com/Workiva/webdev_proxy
 
@@ -30,6 +30,12 @@ dev_dependencies:
 
   http: '>=0.13.3 <2.0.0'
   shelf_static: ^1.1.0
+<<<<<<< HEAD
+||||||| ec48b55
+  sse: ^4.1.0
+=======
+  sse: ^5.0.0
+>>>>>>> master
   test: ^1.17.12
 
 executables:
