@@ -22,7 +22,6 @@ import 'package:io/io.dart';
 
 import 'package:webdev_proxy/src/command_runner.dart';
 import 'package:webdev_proxy/src/command_utils.dart';
-import 'package:webdev_proxy/src/cors_middleware.dart';
 import 'package:webdev_proxy/src/logging.dart';
 import 'package:webdev_proxy/src/port_utils.dart';
 import 'package:webdev_proxy/src/webdev_arg_utils.dart';
@@ -247,16 +246,54 @@ class ServeCommand extends Command<int> {
   }
 }
 
-/// Returns the `--cors-origin` values, or calls [usageException] for one that
-/// isn't an `http` or `https` origin.
+/// Returns the `--cors-origin` values, or calls [usageException] if one isn't
+/// an exact origin or if `--no-cors` is also given.
 List<String> parseCorsOrigins(
     ArgResults argResults, void Function(String message) usageException) {
   final origins = argResults[ServeCommand.corsOriginOption] as List<String>;
+  if (origins.isNotEmpty &&
+      argResults.wasParsed(ServeCommand.corsFlag) &&
+      argResults[ServeCommand.corsFlag] == false) {
+    usageException('--no-${ServeCommand.corsFlag} can\'t be combined with '
+        '--${ServeCommand.corsOriginOption}.');
+  }
   for (final origin in origins) {
-    if (!originPattern.hasMatch(origin)) {
-      usageException('--${ServeCommand.corsOriginOption} must be an origin '
-          'such as https://app.example.com, with no path: $origin');
+    final problem = _corsOriginProblem(origin);
+    if (problem != null) {
+      usageException(
+          'Invalid --${ServeCommand.corsOriginOption} "$origin": $problem');
     }
   }
   return origins;
+}
+
+final _hostPattern = RegExp(r'^[a-z0-9.-]+$');
+
+/// Returns why [value] isn't an origin in the form a browser sends in the
+/// `Origin` header, or null if it is one.
+String? _corsOriginProblem(String value) {
+  const expected = 'expected an origin such as https://app.example.com';
+  final Uri uri;
+  try {
+    uri = Uri.parse(value);
+  } on FormatException {
+    return expected;
+  }
+  if (!uri.isScheme('http') && !uri.isScheme('https')) {
+    return '$expected (http or https)';
+  }
+  if (uri.host.contains('*')) {
+    return 'wildcards aren\'t supported; list each origin';
+  }
+  final isIpv6 = uri.host.contains(':');
+  if (uri.host.isEmpty || (!isIpv6 && !_hostPattern.hasMatch(uri.host))) {
+    return expected;
+  }
+  if (uri.hasPort && (uri.port < 1 || uri.port > 65535)) {
+    return 'the port must be between 1 and 65535';
+  }
+  if (uri.origin != value) {
+    return 'use the exact origin, ${uri.origin}';
+  }
+  return null;
 }

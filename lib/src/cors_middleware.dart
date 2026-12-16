@@ -20,15 +20,13 @@ import 'package:webdev_proxy/src/logging.dart';
 final loopbackOriginPattern =
     RegExp(r'^https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$');
 
-/// Matches an `http` or `https` origin with an optional port and no path.
-final originPattern = RegExp(r'^https?://[^/?#@\s]+$');
-
 /// Returns middleware that allows CORS requests from loopback origins and
 /// from each of [extraOrigins], which must match exactly.
 ///
 /// Responses to an allowed origin, errors included, echo that origin with
-/// credentials allowed. Preflights get a 204. Other requests pass through
-/// without CORS headers. Every response gets `Vary: Origin`.
+/// credentials allowed. Preflights from an allowed origin get a 204 and never
+/// reach the inner handler. Other requests pass through without CORS headers.
+/// Every response gets `Vary: Origin`.
 ///
 /// The build daemon behind `webdev serve` rejects requests with a
 /// non-loopback `Origin`, so requests from [extraOrigins] reach the inner
