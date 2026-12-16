@@ -26,11 +26,20 @@ const _clientHostHeader = 'x-webdev-proxy-client-host';
 /// dwds builds the URL of its dev handler from the `Host` of the request for
 /// the bootstrap script, so the injected client then connects to the proxy
 /// rather than to the webdev port behind it.
+///
+/// Event-stream responses, such as that connection, aren't buffered, so each
+/// event reaches the client as the upstream sends it.
 shelf.Handler hostForwardingProxyHandler(Uri url, {String? proxyName}) {
   final proxy = shelf_proxy.proxyHandler(url,
       client: _HostForwardingClient(), proxyName: proxyName);
-  return (request) => proxy(
-      request.change(headers: {_clientHostHeader: request.headers['host']}));
+  return (request) async {
+    final response = await proxy(
+        request.change(headers: {_clientHostHeader: request.headers['host']}));
+    final contentType = response.headers['content-type'] ?? '';
+    return contentType.startsWith('text/event-stream')
+        ? response.change(context: {'shelf.io.buffer_output': false})
+        : response;
+  };
 }
 
 class _HostForwardingClient extends http.BaseClient {

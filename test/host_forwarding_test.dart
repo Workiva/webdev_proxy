@@ -13,6 +13,8 @@
 // limitations under the License.
 
 @TestOn('vm')
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -31,10 +33,13 @@ void main() {
   final upstreamOrigins = <String?>[];
   final upstreamClientHostHeaders = <String?>[];
 
+  late StreamController<List<int>> upstreamEvents;
+
   setUp(() async {
     upstreamHosts.clear();
     upstreamOrigins.clear();
     upstreamClientHostHeaders.clear();
+    upstreamEvents = StreamController();
     // Like the dwds injector, which builds `$dwdsDevHandlerPath` from the
     // authority of the bootstrap script request.
     upstream = await shelf_io.serve((request) {
@@ -45,12 +50,19 @@ void main() {
       if (request.url.path == 'missing.js') {
         return shelf.Response.notFound('Not Found');
       }
+      if (request.url.path == r'$dwdsSseHandler') {
+        upstreamEvents.add(utf8.encode('data: first\n\n'));
+        return shelf.Response.ok(upstreamEvents.stream,
+            headers: {'content-type': 'text/event-stream'},
+            context: {'shelf.io.buffer_output': false});
+      }
       return shelf.Response.ok(
           'http://${request.requestedUri.authority}/\$dwdsSseHandler');
     }, 'localhost', 0);
   });
 
   tearDown(() async {
+    unawaited(upstreamEvents.close());
     await proxy.close();
     await upstream.close(force: true);
   });
@@ -90,6 +102,32 @@ void main() {
     expect(response.body, 'http://127.0.0.1:${proxy.port}/\$dwdsSseHandler');
     expect(upstreamHosts, ['127.0.0.1:${proxy.port}']);
   });
+
+  for (final corsOrigins in [
+    const <String>[],
+    [_extraOrigin]
+  ]) {
+    test(
+        'delivers an event-stream event while the upstream stream stays open'
+        '${corsOrigins.isEmpty ? '' : ', with --cors-origin'}', () async {
+      proxy = await startProxy(corsOrigins: corsOrigins);
+      final request = http.Request(
+          'GET', Uri.parse('http://localhost:${proxy.port}/\$dwdsSseHandler'))
+        ..headers.addAll({
+          'accept': 'text/event-stream',
+          if (corsOrigins.isNotEmpty) 'origin': _extraOrigin,
+        });
+      final client = http.Client();
+      addTearDown(client.close);
+      final response = await client.send(request);
+      expect(response.statusCode, 200);
+      final firstChunk = await response.stream
+          .transform(utf8.decoder)
+          .first
+          .timeout(const Duration(seconds: 5));
+      expect(firstChunk, 'data: first\n\n');
+    });
+  }
 
   test('forwards an IPv6 address Host', () async {
     proxy = await startProxy();
