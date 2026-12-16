@@ -10,15 +10,18 @@
   older than 3.0 and so cannot run with this package. Newer webdev versions
   serve that channel as `$dwdsSseHandler` on webdev serve's own port, so the
   browser connects to it directly.
+- While `webdev serve` refuses connections, for example while it starts,
+  `serve` answers each request with 503 and logs one warning. Before, each
+  request got a 500 and logged a stack trace.
+
+## 0.1.16
+
 - Allow `webdev` versions up to `<6.0.0` (support `webdev` 5.x).
 - Parse the `webdev` version from the last line of `webdev --version` output, so
   that the first `serve` after a Dart SDK change does not fail with a
   `FormatException`.
 - Add the opt-in `--cors` flag to `serve`, so that a page on another loopback
   origin can load the app.
-- While `webdev serve` refuses connections, for example while it starts,
-  `serve` answers each request with 503 and logs one warning. Before, each
-  request got a 500 and logged a stack trace.
 
 ## 0.1.15
 

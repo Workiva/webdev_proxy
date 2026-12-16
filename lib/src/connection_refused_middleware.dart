@@ -28,18 +28,18 @@ const _connectionRefusedErrorCodes = {111, 61, 1225, 10061};
 /// Logs one warning per run of refused requests. Other errors pass through.
 shelf.Middleware connectionRefusedMiddleware(Uri serverUri) {
   return (innerHandler) {
-    var refusing = false;
+    var warningLogged = false;
     return (request) async {
       try {
         final response = await innerHandler(request);
-        refusing = false;
+        warningLogged = false;
         return response;
       } on SocketException catch (error) {
         if (!_connectionRefusedErrorCodes.contains(error.osError?.errorCode)) {
           rethrow;
         }
-        if (!refusing) {
-          refusing = true;
+        if (!warningLogged) {
+          warningLogged = true;
           log.warning('${request.method} ${request.requestedUri.path}: '
               'webdev serve at $serverUri refused the connection. '
               'Answering 503 until it accepts connections.');
