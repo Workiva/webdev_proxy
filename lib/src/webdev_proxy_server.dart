@@ -52,8 +52,9 @@ class WebdevProxyServer {
   /// request that fetches the root index path (`/`) unless [rewrite404s] is
   /// false.
   ///
-  /// If [cors] is true, the proxy allows CORS requests from loopback origins
-  /// (see [corsMiddleware]).
+  /// If [cors] is true or [corsOrigins] is not empty, the proxy allows CORS
+  /// requests from loopback origins and from each of [corsOrigins] (see
+  /// [corsMiddleware]).
   ///
   /// The proxy rejects requests for hosts that [hostname] does not allow (see
   /// [hostCheckMiddleware]).
@@ -64,7 +65,9 @@ class WebdevProxyServer {
     int portToServe = 0,
     bool rewrite404s = true,
     bool cors = false,
+    Iterable<String> corsOrigins = const [],
   }) async {
+    final allowsCors = cors || corsOrigins.isNotEmpty;
     final serverHostname = hostname == 'any' ? 'localhost' : hostname;
     final serverUri = Uri.parse('http://$serverHostname:$portToProxy');
 
@@ -76,8 +79,8 @@ class WebdevProxyServer {
     }
     var handler = connectionRefusedMiddleware(serverUri)(cascade.handler);
     // Outside the 503 middleware, so that the 503 gets CORS headers.
-    if (cors) {
-      handler = corsMiddleware()(handler);
+    if (allowsCors) {
+      handler = corsMiddleware(extraOrigins: corsOrigins)(handler);
     }
     handler = hostCheckMiddleware(hostname)(handler);
 
@@ -87,8 +90,9 @@ class WebdevProxyServer {
     log.info(green
         .wrap('Serving `$dir` proxy on http://$proxyHostname:$portToServe\n'));
     log.fine('... forwards to http://$serverHostname:$portToProxy');
-    if (cors) {
-      log.info('... allows CORS requests from loopback origins\n');
+    if (allowsCors) {
+      final origins = ['loopback origins', ...corsOrigins].join(', ');
+      log.info('... allows CORS requests from $origins\n');
     }
     return WebdevProxyServer._(server);
   }

@@ -15,12 +15,14 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
 import 'package:io/ansi.dart';
 import 'package:io/io.dart';
 
 import 'package:webdev_proxy/src/command_runner.dart';
 import 'package:webdev_proxy/src/command_utils.dart';
+import 'package:webdev_proxy/src/cors_middleware.dart';
 import 'package:webdev_proxy/src/logging.dart';
 import 'package:webdev_proxy/src/port_utils.dart';
 import 'package:webdev_proxy/src/webdev_arg_utils.dart';
@@ -33,6 +35,7 @@ import 'package:webdev_proxy/src/webdev_server.dart';
 /// Runs `webdev serve` behind a simple HTTP proxy.
 class ServeCommand extends Command<int> {
   static const corsFlag = 'cors';
+  static const corsOriginOption = 'cors-origin';
   static const rewrite404sFlag = 'rewrite-404s';
 
   ServeCommand() {
@@ -44,7 +47,12 @@ class ServeCommand extends Command<int> {
           defaultsTo: false,
           help: 'Add CORS headers to the responses for requests from '
               'localhost, 127.0.0.1, and [::1] origins (http or https, any '
-              'port). Off by default.');
+              'port). Off by default.')
+      ..addMultiOption(corsOriginOption,
+          valueHelp: 'origin',
+          help: 'Also add CORS headers for requests from this exact origin, '
+              'such as https://app.example.com. Implies --cors. Repeat or '
+              'separate with commas for several origins.');
   }
 
   @override
@@ -116,6 +124,7 @@ class ServeCommand extends Command<int> {
     // To enforce this, we validate that [argResults.rest] is exactly equal to
     // all the arguments after the `--`.
     assertNoPositionalArgsBeforeSeparator(name, argResults!, usageException);
+    final corsOrigins = parseCorsOrigins(argResults!, usageException);
 
     final exitCodeCompleter = Completer<int>();
     var interruptReceived = false;
@@ -197,6 +206,7 @@ class ServeCommand extends Command<int> {
           portToServe: portsToServeByDir[dir]!,
           rewrite404s: argResults![rewrite404sFlag] == true,
           cors: argResults![corsFlag] == true,
+          corsOrigins: corsOrigins,
         ));
       } catch (e, stackTrace) {
         proxiesFailed = true;
@@ -235,4 +245,18 @@ class ServeCommand extends Command<int> {
 
     return exitCodeCompleter.future;
   }
+}
+
+/// Returns the `--cors-origin` values, or calls [usageException] for one that
+/// isn't an `http` or `https` origin.
+List<String> parseCorsOrigins(
+    ArgResults argResults, void Function(String message) usageException) {
+  final origins = argResults[ServeCommand.corsOriginOption] as List<String>;
+  for (final origin in origins) {
+    if (!originPattern.hasMatch(origin)) {
+      usageException('--${ServeCommand.corsOriginOption} must be an origin '
+          'such as https://app.example.com, with no path: $origin');
+    }
+  }
+  return origins;
 }

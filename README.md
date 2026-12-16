@@ -35,6 +35,7 @@ Usage: webdev_proxy serve [-- [webdev serve arguments]]
     --[no-]rewrite-404s    Rewrite every request that returns a 404 to /index.html
                            (defaults to on)
     --[no-]cors            Add CORS headers to the responses for requests from localhost, 127.0.0.1, and [::1] origins (http or https, any port). Off by default.
+    --cors-origin=<origin> Also add CORS headers for requests from this exact origin, such as https://app.example.com. Implies --cors. Repeat or separate with commas for several origins.
 
 Run "webdev_proxy help" to see global options.
 

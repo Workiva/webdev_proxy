@@ -13,6 +13,10 @@
 - While `webdev serve` refuses connections, for example while it starts,
   `serve` answers each request with 503 and logs one warning. Before, each
   request got a 500 and logged a stack trace.
+- Add the repeatable `--cors-origin` option to `serve`, which also allows CORS
+  requests from the given exact origins. The proxy drops the `Origin` header of
+  those requests before it forwards them, since the build daemon behind
+  `webdev serve` rejects non-loopback origins.
 
 ## 0.1.16
 
