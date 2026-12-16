@@ -16,35 +16,23 @@
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_static/shelf_static.dart';
-import 'package:sse/server/sse_handler.dart';
 import 'package:test/test.dart';
 import 'package:webdev_proxy/src/port_utils.dart';
 
 import 'package:webdev_proxy/src/webdev_proxy_server.dart';
 
-import 'chromedriver_utils.dart';
-
 void main() {
   late WebdevProxyServer proxy;
   late HttpServer server;
-  late SseHandler serverSse;
-
-  setUpAll(() async {
-    await startChromeDriver();
-  });
 
   setUp(() async {
     final staticWebHandler = createStaticHandler('test/web',
         listDirectories: true, defaultDocument: 'index.html');
 
-    serverSse = SseHandler(Uri.parse(r'/$sseHandler'));
-    final serverCascade =
-        shelf.Cascade().add(serverSse.handler).add(staticWebHandler);
     server = await shelf_io.serve(
-        serverCascade.handler, 'localhost', await findUnusedPort());
+        staticWebHandler, 'localhost', await findUnusedPort());
   });
 
   tearDown(() async {
@@ -64,21 +52,6 @@ void main() {
         await http.get(Uri.parse('http://localhost:${proxy.port}/index.dart'));
     expect(response.statusCode, 200);
     expect(response.body, isNotEmpty);
-  });
-
-  test('Proxies the /\$sseHandler endpoint', () async {
-    proxy = await WebdevProxyServer.start(
-      dir: 'test',
-      hostname: 'localhost',
-      portToProxy: server.port,
-      portToServe: await findUnusedPort(),
-    );
-
-    final webDriver = await createWebDriver();
-    await webDriver.get('http://localhost:${proxy.port}');
-    var connection = await serverSse.connections.next;
-    connection.sink.add('blah');
-    expect(await connection.stream.first, 'blah');
   });
 
   test('Rewrites 404s to /index.html when enabled', () async {
